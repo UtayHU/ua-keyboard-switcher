@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/UaKeyboardSwitcher.App/UaKeyboardSwitcher.App.csproj" />
+  <Project Path="src/UaKeyboardSwitcher.Core/UaKeyboardSwitcher.Core.csproj" />
+  <Project Path="tests/UaKeyboardSwitcher.Core.Tests/UaKeyboardSwitcher.Core.Tests.csproj" />
+</Solution>
