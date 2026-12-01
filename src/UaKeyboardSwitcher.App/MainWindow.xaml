@@ -1,12 +1,15 @@
 ﻿<Window x:Class="UaKeyboardSwitcher.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:UaKeyboardSwitcher.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
-
-    </Grid>
+        Title="UA Keyboard Switcher"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="20" MaxWidth="360">
+        <TextBlock FontSize="16" FontWeight="SemiBold" Text="Працює" />
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                   Text="Натисніть Pause, щоб перенабрати останнє слово в іншій розкладці (EN ⇄ UK) і перемкнути розкладку." />
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="Gray"
+                   Text="Закрийте це вікно, щоб вимкнути перемикач." />
+    </StackPanel>
 </Window>
