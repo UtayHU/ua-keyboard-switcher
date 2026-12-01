@@ -215,6 +215,63 @@ public class TypedWordBufferTests
     }
 
     [Fact]
+    public void NotRecording_TypedKeys_AreNotStored()
+    {
+        _buffer.IsRecording = false;
+
+        UsKeyboard.Type(_buffer, "ghbdsn");
+        UsKeyboard.Press(_buffer, Backspace);
+
+        Assert.True(_buffer.IsEmpty);
+    }
+
+    [Fact]
+    public void NotRecording_TurningOff_ClearsBuffer()
+    {
+        UsKeyboard.Type(_buffer, "ghbdsn");
+
+        _buffer.IsRecording = false;
+
+        Assert.True(_buffer.IsEmpty);
+    }
+
+    [Fact]
+    public void NotRecording_ShiftHeldIntoNormalField_IsKept()
+    {
+        _buffer.IsRecording = false;
+        _buffer.Process(UsKeyboard.Down(UsKeyboard.LeftShift));
+
+        _buffer.IsRecording = true;
+        _buffer.Process(UsKeyboard.Down(0x47)); // G
+        _buffer.Process(UsKeyboard.Up(0x47));
+        _buffer.Process(UsKeyboard.Up(UsKeyboard.LeftShift));
+
+        Assert.Equal("G", UsKeyboard.TextOf(_buffer.Keystrokes));
+    }
+
+    [Fact]
+    public void NotRecording_ShiftHeld_ResolvesSelection()
+    {
+        _buffer.IsRecording = false;
+        _buffer.Process(UsKeyboard.Down(UsKeyboard.LeftShift));
+        _buffer.Process(UsKeyboard.Down(Pause));
+
+        Assert.Equal(HotkeyAction.Selection, _buffer.ResolveHotkey());
+    }
+
+    [Fact]
+    public void NotRecording_TurnedBackOn_RecordsAgain()
+    {
+        _buffer.IsRecording = false;
+        UsKeyboard.Type(_buffer, "qwerty");
+
+        _buffer.IsRecording = true;
+        UsKeyboard.Type(_buffer, "ghbdsn");
+
+        Assert.Equal("ghbdsn", UsKeyboard.TextOf(_buffer.Keystrokes));
+    }
+
+    [Fact]
     public void KeyStroke_ToString_DoesNotRevealKey()
     {
         UsKeyboard.Type(_buffer, "g");

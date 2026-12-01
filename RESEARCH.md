@@ -131,7 +131,7 @@ static string Convert(uint scan, bool shift, IntPtr targetHkl)
 2. [ ] Склонувати для читання: Mahou, SimpleSwitcher, xneur-devel.
 3. [x] Прототип: LL-хук → буфер scan-кодів → конвертація останнього слова за хоткеєм.
 4. [ ] Детектор v1: hunspell `uk_UA` + `en_US`, unit-тести на парах «ghbdsn → привіт».
-5. [ ] Правила скидання буфера, винятки для програм, password-поля.
+5. [x] Правила скидання буфера, винятки для програм, password-поля.
 6. [ ] Автоперемикання + n-грами.
 7. [ ] Трей, налаштування, автозапуск через Task Scheduler.
 

@@ -18,4 +18,10 @@ internal abstract record InputEvent
     {
         public static ForegroundChanged Instance { get; } = new();
     }
+
+    /// <summary>Keyboard focus moved to another element (possibly within the same window).</summary>
+    public sealed record FocusChanged : InputEvent
+    {
+        public static FocusChanged Instance { get; } = new();
+    }
 }

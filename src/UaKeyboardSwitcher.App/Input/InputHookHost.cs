@@ -15,21 +15,25 @@ namespace UaKeyboardSwitcher.App.Input;
 internal sealed class InputHookHost : IDisposable
 {
     private readonly ChannelWriter<InputEvent> _events;
+    private readonly HotkeyGate _hotkeyGate;
 
     // Delegates must stay referenced while the hooks are installed.
     private readonly LowLevelHookProc _keyboardProc;
     private readonly LowLevelHookProc _mouseProc;
     private readonly WinEventProc _foregroundProc;
+    private readonly WinEventProc _focusProc;
 
     private Thread? _thread;
     private uint _threadId;
 
-    public InputHookHost(ChannelWriter<InputEvent> events)
+    public InputHookHost(ChannelWriter<InputEvent> events, HotkeyGate hotkeyGate)
     {
         _events = events;
+        _hotkeyGate = hotkeyGate;
         _keyboardProc = OnKeyboard;
         _mouseProc = OnMouse;
         _foregroundProc = OnForegroundChanged;
+        _focusProc = OnFocusChanged;
     }
 
     /// <summary>Installs the hooks; throws if Windows refuses them.</summary>
@@ -76,10 +80,12 @@ internal sealed class InputHookHost : IDisposable
         int mouseError = Marshal.GetLastWin32Error();
         nint foregroundHook = SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, 0, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+        nint focusHook = SetWinEventHook(
+            EVENT_OBJECT_FOCUS, EVENT_OBJECT_FOCUS, 0, _focusProc, 0, 0, WINEVENT_OUTOFCONTEXT);
 
         try
         {
-            if (keyboardHook == 0 || mouseHook == 0 || foregroundHook == 0)
+            if (keyboardHook == 0 || mouseHook == 0 || foregroundHook == 0 || focusHook == 0)
             {
                 int error = keyboardHook == 0 ? keyboardError : mouseError;
                 started.SetException(new Win32Exception(error, "Failed to install input hooks."));
@@ -110,6 +116,11 @@ internal sealed class InputHookHost : IDisposable
             {
                 UnhookWinEvent(foregroundHook);
             }
+
+            if (focusHook != 0)
+            {
+                UnhookWinEvent(focusHook);
+            }
         }
     }
 
@@ -130,9 +141,10 @@ internal sealed class InputHookHost : IDisposable
                     _events.TryWrite(new InputEvent.Key(
                         new KeyEvent(data.vkCode, (ushort)data.scanCode, isKeyDown, capsLock)));
 
-                    if (data.vkCode == VirtualKeyCodes.Pause)
+                    // Swallow: the focused program never sees Pause, unless it is excluded.
+                    if (data.vkCode == VirtualKeyCodes.Pause && !_hotkeyGate.PassThrough)
                     {
-                        return 1; // Swallow: the focused program never sees Pause.
+                        return 1;
                     }
                 }
             }
@@ -160,5 +172,11 @@ internal sealed class InputHookHost : IDisposable
         nint hWinEventHook, uint eventType, nint hwnd, int idObject, int idChild, uint idEventThread, uint dwmsEventTime)
     {
         _events.TryWrite(InputEvent.ForegroundChanged.Instance);
+    }
+
+    private void OnFocusChanged(
+        nint hWinEventHook, uint eventType, nint hwnd, int idObject, int idChild, uint idEventThread, uint dwmsEventTime)
+    {
+        _events.TryWrite(InputEvent.FocusChanged.Instance);
     }
 }

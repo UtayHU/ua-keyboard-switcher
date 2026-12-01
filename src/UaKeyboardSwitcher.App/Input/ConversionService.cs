@@ -8,7 +8,8 @@ namespace UaKeyboardSwitcher.App.Input;
 
 /// <summary>
 /// Single consumer of hook events: keeps the typed-word buffer and performs the
-/// Pause (last word) and Shift+Pause (selection) conversions.
+/// Pause (last word) and Shift+Pause (selection) conversions. Stays inactive in
+/// excluded programs and password fields.
 /// Never logs keystrokes, selected or converted text, or clipboard contents.
 /// </summary>
 internal sealed class ConversionService(
@@ -17,7 +18,10 @@ internal sealed class ConversionService(
     ConversionPlanner planner,
     InputSender sender,
     ClipboardService clipboard,
-    ILayoutConverter converter)
+    ILayoutConverter converter,
+    AppExclusionList exclusions,
+    HotkeyGate hotkeyGate,
+    FocusInspector focusInspector)
 {
     private static readonly TimeSpan CopyTimeout = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan CopyPollInterval = TimeSpan.FromMilliseconds(10);
@@ -28,6 +32,14 @@ internal sealed class ConversionService(
 
     private readonly TypedWordBuffer _buffer = new();
     private bool _hotkeyHeld;
+    private bool _foregroundExcluded;
+    private FocusState _focusState = FocusState.Unknown;
+
+    /// <summary>
+    /// Decides whether the current foreground window belongs to an excluded program.
+    /// Call once before <see cref="RunAsync"/> so the hook knows about Pause from the start.
+    /// </summary>
+    public void Initialize() => UpdateForeground();
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -49,6 +61,12 @@ internal sealed class ConversionService(
         switch (inputEvent)
         {
             case InputEvent.Key { Event: var keyEvent }:
+                if (keyEvent.IsKeyDown && KeyClassifier.Classify(keyEvent.VirtualKey) is KeyKind.Printable or KeyKind.Space)
+                {
+                    // Decided before the key reaches the buffer, so password keys never enter it.
+                    _buffer.IsRecording = IsActiveHere();
+                }
+
                 KeyKind kind = _buffer.Process(keyEvent);
                 if (kind == KeyKind.Hotkey)
                 {
@@ -70,12 +88,52 @@ internal sealed class ConversionService(
             case InputEvent.ForegroundChanged:
                 _buffer.Reset();
                 _buffer.ResetModifiers();
+                _focusState = FocusState.Unknown;
+                UpdateForeground();
+                break;
+
+            case InputEvent.FocusChanged:
+                // Same window, so key-up events are not lost: modifiers stay tracked.
+                _buffer.Reset();
+                _focusState = FocusState.Unknown;
                 break;
         }
     }
 
+    /// <summary>
+    /// True when typing may be recorded and hotkeys acted on: the foreground program is
+    /// not excluded and the focused element is not a password field. The focused element
+    /// is inspected lazily, once per focus change.
+    /// </summary>
+    private bool IsActiveHere()
+    {
+        if (_foregroundExcluded)
+        {
+            return false;
+        }
+
+        if (_focusState == FocusState.Unknown)
+        {
+            _focusState = focusInspector.Inspect();
+        }
+
+        return _focusState != FocusState.Password;
+    }
+
+    private void UpdateForeground()
+    {
+        string? processFileName = ForegroundProcess.GetFileName(GetForegroundWindow());
+        _foregroundExcluded = exclusions.IsExcluded(processFileName);
+        hotkeyGate.PassThrough = _foregroundExcluded;
+    }
+
     private void OnHotkey()
     {
+        if (!IsActiveHere())
+        {
+            return; // Excluded program or password field: change nothing.
+        }
+
         switch (_buffer.ResolveHotkey())
         {
             case HotkeyAction.LastWord:

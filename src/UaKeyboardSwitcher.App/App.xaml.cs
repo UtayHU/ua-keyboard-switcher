@@ -34,24 +34,41 @@ public partial class App : Application
             return;
         }
 
+        LoadedSettings settings = SettingsStore.Load();
+        if (settings.IsFileInvalid)
+        {
+            MessageBox.Show(
+                $"Не вдалося прочитати файл налаштувань:\n{settings.FilePath}\n\n" +
+                "Діє список програм-винятків за замовчуванням. Виправте файл і перезапустіть перемикач.",
+                "UA Keyboard Switcher",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
         Channel<InputEvent> events = Channel.CreateUnbounded<InputEvent>(
             new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
 
         // Created here so the UI thread's message loop serves the clipboard owner window.
         _clipboardOwner = new ClipboardOwnerWindow();
 
+        var hotkeyGate = new HotkeyGate();
         var conversionService = new ConversionService(
             events.Reader,
             new KeyboardLayoutService(),
             new ConversionPlanner(new WindowsKeystrokeTranslator()),
             new InputSender(),
             new ClipboardService(_clipboardOwner.Handle),
-            new LayoutConverter());
+            new LayoutConverter(),
+            new AppExclusionList(settings.Settings.ExcludedApps),
+            hotkeyGate,
+            new FocusInspector());
+
+        conversionService.Initialize();
 
         _stopping = new CancellationTokenSource();
         _conversion = Task.Run(() => conversionService.RunAsync(_stopping.Token));
 
-        _hooks = new InputHookHost(events.Writer);
+        _hooks = new InputHookHost(events.Writer, hotkeyGate);
         try
         {
             _hooks.Start();

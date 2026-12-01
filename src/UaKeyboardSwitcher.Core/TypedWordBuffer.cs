@@ -16,8 +16,27 @@ public sealed class TypedWordBuffer
 
     private readonly List<KeyStroke> _strokes = [];
     private readonly HashSet<uint> _heldModifiers = [];
+    private bool _isRecording = true;
 
     public IReadOnlyList<KeyStroke> Keystrokes => _strokes;
+
+    /// <summary>
+    /// When false (password field, excluded program) typed keys are not stored and the
+    /// buffer stays empty, while held modifiers are still tracked so the hotkey resolves
+    /// correctly afterwards. Turning recording off clears the buffer.
+    /// </summary>
+    public bool IsRecording
+    {
+        get => _isRecording;
+        set
+        {
+            _isRecording = value;
+            if (!value)
+            {
+                Reset();
+            }
+        }
+    }
 
     public bool IsEmpty => _strokes.Count == 0;
 
@@ -42,7 +61,7 @@ public sealed class TypedWordBuffer
             return kind;
         }
 
-        if (!keyEvent.IsKeyDown || kind == KeyKind.Hotkey)
+        if (!keyEvent.IsKeyDown || kind == KeyKind.Hotkey || !_isRecording)
         {
             return kind;
         }
