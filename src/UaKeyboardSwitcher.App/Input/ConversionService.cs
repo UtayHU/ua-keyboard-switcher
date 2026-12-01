@@ -8,8 +8,8 @@ namespace UaKeyboardSwitcher.App.Input;
 
 /// <summary>
 /// Single consumer of hook events: keeps the typed-word buffer and performs the
-/// Pause (last word) and Shift+Pause (selection) conversions. Stays inactive in
-/// excluded programs and password fields.
+/// Pause (last word) and Shift+Pause (selection) conversions. Stays inactive while
+/// paused, in excluded programs and in password fields.
 /// Never logs keystrokes, selected or converted text, or clipboard contents.
 /// </summary>
 internal sealed class ConversionService(
@@ -97,17 +97,22 @@ internal sealed class ConversionService(
                 _buffer.Reset();
                 _focusState = FocusState.Unknown;
                 break;
+
+            case InputEvent.PauseChanged:
+                // Nothing typed before pausing may be converted after resuming.
+                _buffer.Reset();
+                break;
         }
     }
 
     /// <summary>
-    /// True when typing may be recorded and hotkeys acted on: the foreground program is
-    /// not excluded and the focused element is not a password field. The focused element
-    /// is inspected lazily, once per focus change.
+    /// True when typing may be recorded and hotkeys acted on: the switcher is not paused,
+    /// the foreground program is not excluded and the focused element is not a password
+    /// field. The focused element is inspected lazily, once per focus change.
     /// </summary>
     private bool IsActiveHere()
     {
-        if (_foregroundExcluded)
+        if (hotkeyGate.Paused || _foregroundExcluded)
         {
             return false;
         }
@@ -124,14 +129,14 @@ internal sealed class ConversionService(
     {
         string? processFileName = ForegroundProcess.GetFileName(GetForegroundWindow());
         _foregroundExcluded = exclusions.IsExcluded(processFileName);
-        hotkeyGate.PassThrough = _foregroundExcluded;
+        hotkeyGate.ForegroundExcluded = _foregroundExcluded;
     }
 
     private void OnHotkey()
     {
         if (!IsActiveHere())
         {
-            return; // Excluded program or password field: change nothing.
+            return; // Paused, excluded program or password field: change nothing.
         }
 
         switch (_buffer.ResolveHotkey())

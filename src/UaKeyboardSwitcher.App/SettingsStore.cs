@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -38,6 +39,46 @@ internal static class SettingsStore
         {
             Debug.WriteLine($"Settings load error: {exception.GetType().Name}");
             return new LoadedSettings(SwitcherSettings.Default, IsFileInvalid: true, filePath);
+        }
+    }
+
+    /// <summary>Creates the file with defaults when it is missing; an existing file is left as is.</summary>
+    public static void EnsureExists(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            CreateDefault(filePath);
+        }
+    }
+
+    /// <summary>
+    /// Opens the settings file (created first if missing) with the program associated with
+    /// <c>.json</c>, or in Notepad when there is none. Returns false if neither could start.
+    /// </summary>
+    public static bool OpenInEditor(string filePath)
+    {
+        EnsureExists(filePath);
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true })?.Dispose();
+            return true;
+        }
+        catch (Win32Exception exception)
+        {
+            // Typically ERROR_NO_ASSOCIATION: nothing is registered for .json files.
+            Debug.WriteLine($"Settings open error: {exception.GetType().Name} {exception.NativeErrorCode}");
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("notepad.exe") { ArgumentList = { filePath } })?.Dispose();
+            return true;
+        }
+        catch (Win32Exception exception)
+        {
+            Debug.WriteLine($"Notepad start error: {exception.GetType().Name} {exception.NativeErrorCode}");
+            return false;
         }
     }
 

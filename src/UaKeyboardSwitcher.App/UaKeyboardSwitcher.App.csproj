@@ -6,7 +6,14 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\tray.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Loaded at runtime by TrayIcon via LoadImage(LR_LOADFROMFILE). -->
+    <Content Include="Assets\tray.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\tray-paused.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\UaKeyboardSwitcher.Core\UaKeyboardSwitcher.Core.csproj" />

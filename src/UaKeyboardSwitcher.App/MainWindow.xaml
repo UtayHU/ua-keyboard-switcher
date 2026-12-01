@@ -6,10 +6,10 @@
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
     <StackPanel Margin="20" MaxWidth="360">
-        <TextBlock FontSize="16" FontWeight="SemiBold" Text="Працює" />
+        <TextBlock x:Name="StatusText" FontSize="16" FontWeight="SemiBold" Text="Працює" />
         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
                    Text="Натисніть Pause, щоб перенабрати останнє слово в іншій розкладці (EN ⇄ UK) і перемкнути розкладку." />
         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="Gray"
-                   Text="Закрийте це вікно, щоб вимкнути перемикач." />
+                   Text="Закрийте вікно, щоб сховати його. Вийти — з меню іконки в треї." />
     </StackPanel>
 </Window>

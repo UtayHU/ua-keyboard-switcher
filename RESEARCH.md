@@ -133,7 +133,8 @@ static string Convert(uint scan, bool shift, IntPtr targetHkl)
 4. [ ] Детектор v1: hunspell `uk_UA` + `en_US`, unit-тести на парах «ghbdsn → привіт».
 5. [x] Правила скидання буфера, винятки для програм, password-поля.
 6. [ ] Автоперемикання + n-грами.
-7. [ ] Трей, налаштування, автозапуск через Task Scheduler.
+7. [x] Трей, автозапуск (зокрема через Task Scheduler).
+8. [ ] Вікно налаштувань.
 
 ---
 
