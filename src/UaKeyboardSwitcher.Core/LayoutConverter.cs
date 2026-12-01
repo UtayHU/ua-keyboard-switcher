@@ -23,6 +23,25 @@ public sealed class LayoutConverter : ILayoutConverter
     private static readonly IReadOnlyDictionary<char, char> UkrainianToEnglish =
         CreateMapping(UkrainianCharacters, EnglishCharacters);
 
+    /// <summary>
+    /// Picks the direction from the text itself: any Cyrillic character (U+0400–U+04FF)
+    /// means Ukrainian → English, otherwise English → Ukrainian.
+    /// </summary>
+    public static LayoutConversionDirection DetectDirection(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        foreach (char character in text)
+        {
+            if (character is >= 'Ѐ' and <= 'ӿ')
+            {
+                return LayoutConversionDirection.UkrainianToEnglish;
+            }
+        }
+
+        return LayoutConversionDirection.EnglishToUkrainian;
+    }
+
     public string Convert(string text, LayoutConversionDirection direction)
     {
         ArgumentNullException.ThrowIfNull(text);

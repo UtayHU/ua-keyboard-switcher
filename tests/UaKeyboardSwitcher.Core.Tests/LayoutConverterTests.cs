@@ -132,6 +132,37 @@ public class LayoutConverterTests
         Assert.Equal(ukrainian, roundTrip);
     }
 
+    [Theory]
+    [InlineData("ghbdsn vbh", LayoutConversionDirection.EnglishToUkrainian)]
+    [InlineData("руддщ цщкдв", LayoutConversionDirection.UkrainianToEnglish)]
+    [InlineData("руддщ world", LayoutConversionDirection.UkrainianToEnglish)]
+    [InlineData("12345", LayoutConversionDirection.EnglishToUkrainian)]
+    [InlineData("", LayoutConversionDirection.EnglishToUkrainian)]
+    public void DetectDirection_UsesCyrillicPresence(string text, LayoutConversionDirection expected)
+    {
+        Assert.Equal(expected, LayoutConverter.DetectDirection(text));
+    }
+
+    [Theory]
+    [InlineData("ghbdsn vbh", "привіт мир")]
+    [InlineData("руддщ цщкдв", "hello world")]
+    [InlineData("Ghbdsn? ;jdnbq!", "Привіт, жовтий!")]
+    [InlineData("ghbdsn\r\nvbh", "привіт\r\nмир")]
+    [InlineData("руддщ world", "hello world")]
+    [InlineData("12345", "12345")]
+    public void DetectDirectionThenConvert_SelectionScenarios(string selection, string expected)
+    {
+        string converted = _converter.Convert(selection, LayoutConverter.DetectDirection(selection));
+
+        Assert.Equal(expected, converted);
+    }
+
+    [Fact]
+    public void DetectDirection_NullText_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => LayoutConverter.DetectDirection(null!));
+    }
+
     [Fact]
     public void Convert_NullText_ThrowsArgumentNullException()
     {

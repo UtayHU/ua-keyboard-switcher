@@ -5,6 +5,7 @@ public class TypedWordBufferTests
     private const uint Backspace = 0x08;
     private const uint Enter = 0x0D;
     private const uint KeyZ = 0x5A;
+    private const uint Pause = 0x13;
 
     private readonly TypedWordBuffer _buffer = new();
 
@@ -122,6 +123,63 @@ public class TypedWordBufferTests
 
         Assert.Equal(KeyKind.Hotkey, kind);
         Assert.Equal("ghbdsn", UsKeyboard.TextOf(_buffer.Keystrokes));
+    }
+
+    [Fact]
+    public void ResolveHotkey_NoModifiers_ReturnsLastWord()
+    {
+        UsKeyboard.Type(_buffer, "ghbdsn");
+        _buffer.Process(UsKeyboard.Down(Pause));
+
+        Assert.Equal(HotkeyAction.LastWord, _buffer.ResolveHotkey());
+    }
+
+    [Theory]
+    [InlineData(0xA0u)] // LShift
+    [InlineData(0xA1u)] // RShift
+    public void ResolveHotkey_ShiftHeld_ReturnsSelection(uint shift)
+    {
+        _buffer.Process(UsKeyboard.Down(shift));
+        _buffer.Process(UsKeyboard.Down(Pause));
+
+        Assert.Equal(HotkeyAction.Selection, _buffer.ResolveHotkey());
+    }
+
+    [Theory]
+    [InlineData(0xA2u)] // LCtrl
+    [InlineData(0xA3u)] // RCtrl
+    [InlineData(0xA4u)] // LAlt
+    [InlineData(0xA5u)] // RAlt
+    [InlineData(0x5Bu)] // LWin
+    [InlineData(0x5Cu)] // RWin
+    public void ResolveHotkey_CommandModifierHeld_ReturnsNone(uint modifier)
+    {
+        _buffer.Process(UsKeyboard.Down(modifier));
+        _buffer.Process(UsKeyboard.Down(Pause));
+
+        Assert.Equal(HotkeyAction.None, _buffer.ResolveHotkey());
+    }
+
+    [Theory]
+    [InlineData(0xA2u)] // LCtrl
+    [InlineData(0xA4u)] // LAlt
+    [InlineData(0x5Bu)] // LWin
+    public void ResolveHotkey_CommandModifierWithShift_ReturnsNone(uint modifier)
+    {
+        _buffer.Process(UsKeyboard.Down(UsKeyboard.LeftShift));
+        _buffer.Process(UsKeyboard.Down(modifier));
+        _buffer.Process(UsKeyboard.Down(Pause));
+
+        Assert.Equal(HotkeyAction.None, _buffer.ResolveHotkey());
+    }
+
+    [Fact]
+    public void ResolveHotkey_AfterShiftReleased_ReturnsLastWord()
+    {
+        _buffer.Process(UsKeyboard.Down(UsKeyboard.LeftShift));
+        _buffer.Process(UsKeyboard.Up(UsKeyboard.LeftShift));
+
+        Assert.Equal(HotkeyAction.LastWord, _buffer.ResolveHotkey());
     }
 
     [Fact]

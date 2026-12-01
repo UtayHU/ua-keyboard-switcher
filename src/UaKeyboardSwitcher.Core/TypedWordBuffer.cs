@@ -76,6 +76,21 @@ public sealed class TypedWordBuffer
         return kind;
     }
 
+    /// <summary>
+    /// Decides what the hotkey does from the modifiers held right now:
+    /// none → <see cref="HotkeyAction.LastWord"/>, only Shift → <see cref="HotkeyAction.Selection"/>,
+    /// any of Ctrl/Alt/Win → <see cref="HotkeyAction.None"/>.
+    /// </summary>
+    public HotkeyAction ResolveHotkey()
+    {
+        if (IsCommandModifierHeld())
+        {
+            return HotkeyAction.None;
+        }
+
+        return IsShiftHeld() ? HotkeyAction.Selection : HotkeyAction.LastWord;
+    }
+
     /// <summary>Clears the recorded keystrokes (mouse click, caret moved).</summary>
     public void Reset() => _strokes.Clear();
 

@@ -12,6 +12,7 @@ public partial class App : Application
 
     private Mutex? _singleInstance;
     private InputHookHost? _hooks;
+    private ClipboardOwnerWindow? _clipboardOwner;
     private CancellationTokenSource? _stopping;
     private Task? _conversion;
 
@@ -36,11 +37,16 @@ public partial class App : Application
         Channel<InputEvent> events = Channel.CreateUnbounded<InputEvent>(
             new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
 
+        // Created here so the UI thread's message loop serves the clipboard owner window.
+        _clipboardOwner = new ClipboardOwnerWindow();
+
         var conversionService = new ConversionService(
             events.Reader,
             new KeyboardLayoutService(),
             new ConversionPlanner(new WindowsKeystrokeTranslator()),
-            new InputSender());
+            new InputSender(),
+            new ClipboardService(_clipboardOwner.Handle),
+            new LayoutConverter());
 
         _stopping = new CancellationTokenSource();
         _conversion = Task.Run(() => conversionService.RunAsync(_stopping.Token));
@@ -79,6 +85,7 @@ public partial class App : Application
         }
 
         _stopping?.Dispose();
+        _clipboardOwner?.Dispose();
         _singleInstance?.ReleaseMutex();
         _singleInstance?.Dispose();
 

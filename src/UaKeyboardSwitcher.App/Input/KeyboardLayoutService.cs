@@ -7,8 +7,8 @@ namespace UaKeyboardSwitcher.App.Input;
 /// </summary>
 internal sealed class KeyboardLayoutService
 {
-    private const ushort EnglishUs = 0x0409;
-    private const ushort Ukrainian = 0x0422;
+    public const ushort EnglishUs = 0x0409;
+    public const ushort Ukrainian = 0x0422;
 
     public nint GetLayout(nint window)
     {
@@ -29,14 +29,18 @@ internal sealed class KeyboardLayoutService
             _ => 0
         };
 
-        if (targetLanguage == 0)
-        {
-            return null;
-        }
+        return targetLanguage == 0 ? null : FindLayout(targetLanguage);
+    }
 
+    /// <summary>
+    /// Returns the first installed layout for <paramref name="language"/> (a LANGID such as
+    /// <see cref="EnglishUs"/>), or <c>null</c> when none is installed.
+    /// </summary>
+    public nint? FindLayout(ushort language)
+    {
         foreach (nint layout in GetInstalledLayouts())
         {
-            if (LanguageOf(layout) == targetLanguage)
+            if (LanguageOf(layout) == language)
             {
                 return layout;
             }
